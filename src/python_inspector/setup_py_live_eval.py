@@ -18,10 +18,20 @@ try:
 except ImportError:  # pragma: no cover
     import ConfigParser as configparser
 
-import distutils.core
+import setuptools
+
+# ``SafeConfigParser`` was removed in Python 3.12.  Legacy setup.py files
+# still import it (notably versioneer in limits 1.6), so expose the compatible
+# ConfigParser implementation while evaluating those files.
+if not hasattr(configparser, "SafeConfigParser"):
+    configparser.SafeConfigParser = configparser.ConfigParser
+
+try:
+    import distutils.core
+except ModuleNotFoundError:  # pragma: no cover - Python 3.12+
+    import setuptools._distutils as distutils
 
 import mock
-import setuptools
 from commoncode.command import pushd
 from packvers.requirements import Requirement
 

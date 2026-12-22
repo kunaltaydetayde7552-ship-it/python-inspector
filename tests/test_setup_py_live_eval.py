@@ -12,6 +12,7 @@
 from os.path import abspath
 from os.path import dirname
 from os.path import join
+from pathlib import Path
 
 import pytest
 
@@ -57,3 +58,24 @@ def test_iter_requirements_with_setup_py_noreqs(setup_py):
 
     # Dev
     assert list(iter_requirements("dev", [], setup_py)) == []
+
+
+def test_iter_requirements_supports_removed_safe_config_parser(tmp_path):
+    """Legacy setup.py files can still use SafeConfigParser on Python 3.12+."""
+    setup_py = tmp_path / "setup.py"
+    setup_py.write_text(
+        "import configparser\n"
+        "from setuptools import setup\n"
+        "configparser.SafeConfigParser()\n"
+        "setup(name='legacy-safe-configparser', version='1.0', install_requires=[])\n"
+    )
+
+    assert list(iter_requirements("pypi", [], str(setup_py))) == []
+
+
+def test_insecure_setup_fixture_has_non_empty_testpkh_package():
+    """The setup.py fixture's imported package must not be a zero-byte file."""
+    init_py = Path(__file__).parent / "data" / "insecure-setup-2" / "testpkh" / "__init__.py"
+
+    assert init_py.stat().st_size > 0
+    assert "__version__" in init_py.read_text()
